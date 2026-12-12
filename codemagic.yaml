@@ -1,0 +1,29 @@
+workflows:
+  ios-unsigned:
+    name: WBFlipClock unsigned IPA
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Build unsigned IPA
+        script: |
+          set -e
+          cd $CM_BUILD_DIR
+          rm -rf build
+          mkdir -p build/Payload
+          xcodebuild \
+            -project WBFlipClock.xcodeproj \
+            -target WBFlipClock \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            ENTITLEMENTS_REQUIRED=NO \
+            SYMROOT="$CM_BUILD_DIR/build" \
+            OBJROOT="$CM_BUILD_DIR/build/obj" \
+            build
+          cp -R "$CM_BUILD_DIR/build/Release-iphoneos/WBFlipClock.app" "$CM_BUILD_DIR/build/Payload/"
+          cd "$CM_BUILD_DIR/build"
+          zip -qry WBFlipClock_unsigned.ipa Payload
+    artifacts:
+      - build/WBFlipClock_unsigned.ipa
