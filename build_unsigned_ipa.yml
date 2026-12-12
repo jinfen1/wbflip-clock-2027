@@ -1,0 +1,43 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+
+      - name: Build unsigned app
+        run: |
+          set -e
+          rm -rf build
+          mkdir -p build/Payload
+
+          xcodebuild \
+            -project WBFlipClock.xcodeproj \
+            -target WBFlipClock \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            ENTITLEMENTS_REQUIRED=NO \
+            SYMROOT="$PWD/build" \
+            OBJROOT="$PWD/build/obj" \
+            build
+
+          cp -R "$PWD/build/Release-iphoneos/WBFlipClock.app" "$PWD/build/Payload/WBFlipClock.app"
+          cd "$PWD/build"
+          zip -qry WBFlipClock_unsigned.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: WBFlipClock_unsigned_ipa
+          path: build/WBFlipClock_unsigned.ipa
